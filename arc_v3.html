@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arc Reactor | Advanced Distribution HUD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #020617;
+            --panel-bg: rgba(15, 23, 42, 0.8);
+            --accent-cyan: #22d3ee;
+            --glow-cyan: rgba(34, 211, 238, 0.4);
+            --danger-red: #f43f5e;
+            --warning-amber: #fbbf24;
+            --success-emerald: #10b981;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --font-main: 'Rajdhani', sans-serif;
+            --font-display: 'Orbitron', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.05) 0%, transparent 70%),
+                linear-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.1) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Startup Overlay (Essential for Audio Bypass) */
+        #init-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease-out;
+        }
+
+        .init-btn {
+            background: transparent;
+            border: 2px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: 1rem 3rem;
+            font-family: var(--font-display);
+            font-weight: bold;
+            letter-spacing: 5px;
+            cursor: pointer;
+            box-shadow: 0 0 15px var(--glow-cyan);
+            transition: all 0.3s;
+        }
+
+        .init-btn:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-color);
+            box-shadow: 0 0 30px var(--accent-cyan);
+        }
+
+        /* Dashboard Container */
+        .hud-container {
+            width: 95vw;
+            max-width: 1100px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(34, 211, 238, 0.2);
+            padding: 2.5rem;
+            position: relative;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .hud-container::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            border: 1px solid var(--accent-cyan);
+            clip-path: polygon(0 0, 10% 0, 10% 2%, 0 2%, 0 100%, 2% 100%, 2% 10%, 98% 10%, 98% 90%, 2% 90%, 2% 100%, 100% 100%, 100% 0, 0 0);
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* Header Section */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid rgba(34, 211, 238, 0.1);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+        }
+
+        .core-monitor {
+            text-align: right;
+        }
+
+        .energy-value {
+            font-family: var(--font-display);
+            font-size: 3rem;
+            line-height: 1;
+            display: block;
+        }
+
+        .energy-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+        }
+
+        /* Notification Badge Pop-up */
+        #notification-zone {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            z-index: 1000;
+        }
+
+        .notif-badge {
+            background: rgba(244, 63, 94, 0.15);
+            border: 1px solid var(--danger-red);
+            color: var(--danger-red);
+            padding: 1rem 1.5rem;
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+            animation: slideIn 0.3s ease-out forwards;
+            backdrop-filter: blur(5px);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(120%); }
+            to { transform: translateX(0); }
+        }
+
+        /* System Grid */
+        .system-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+        }
+
+        .system-card {
+            background: rgba(255, 255, 255, 0.02);
+            border-left: 3px solid var(--accent-cyan);
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .system-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-left-width: 8px;
+        }
+
+        .sys-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .sys-name {
+            font-family: var(--font-display);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .sys-status {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            background: rgba(34, 211, 238, 0.1);
+            border-radius: 2px;
+        }
+
+        /* Controls */
+        .meter-container {
+            height: 10px;
+            background: rgba(255,255,255,0.05);
+            margin: 1rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 15px var(--glow-cyan);
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .btn-ctrl {
+            background: transparent;
+            border: 1px solid rgba(34, 211, 238, 0.4);
+            color: var(--accent-cyan);
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            font-family: var(--font-display);
+            transition: all 0.2s;
+        }
+
+        .btn-ctrl:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-color);
+        }
+
+        .current-val {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            width: 50px;
+            text-align: center;
+        }
+
+        /* Utility Classes */
+        .glow-text { text-shadow: 0 0 10px var(--glow-cyan); }
+        .critical { color: var(--danger-red) !important; text-shadow: 0 0 10px var(--danger-red); }
+    </style>
+</head>
+<body>
+
+    <div id="init-overlay">
+        <button class="init-btn" onclick="startSystem()">INITIALIZE SYSTEM</button>
+        <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.8rem;">BIOMETRIC SCAN REQUIRED</p>
+    </div>
+
+    <div id="notification-zone"></div>
+
+    <audio id="welcome-audio" src="welcome.wav" preload="auto"></audio>
+
+    <div class="hud-container">
+        <header>
+            <div>
+                <h1>Mark-I Energy Distribution</h1>
+                <p class="energy-label">STARK INDUSTRIES - SECURE PROTOCOL</p>
+            </div>
+            <div class="core-monitor">
+                <span class="energy-label">REMAINING RESERVE</span>
+                <span id="remaining-units" class="energy-value glow-text">100</span>
+            </div>
+        </header>
+
+        <div class="system-grid" id="system-grid">
+            </div>
+    </div>
+
+    <script>
+        const MAX_ENERGY = 100;
+        const systemsData = [
+            { id: 'prop', name: 'Propulsion', val: 0 },
+            { id: 'def', name: 'Defense', val: 0 },
+            { id: 'nav', name: 'Navigation', val: 0 },
+            { id: 'com', name: 'Communication', val: 0 }
+        ];
+
+        const grid = document.getElementById('system-grid');
+        const remainingDisplay = document.getElementById('remaining-units');
+        const welcomeAudio = document.getElementById('welcome-audio');
+
+        function startSystem() {
+            // Remove overlay
+            const overlay = document.getElementById('init-overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.remove(), 1000);
+
+            // Play Audio
+            welcomeAudio.play().catch(e => console.log("Audio failed to load:", e));
+            
+            // Build UI
+            renderSystems();
+        }
+
+        function renderSystems() {
+            grid.innerHTML = '';
+            systemsData.forEach(sys => {
+                const card = document.createElement('div');
+                card.className = 'system-card';
+                card.innerHTML = `
+                    <div class="sys-info">
+                        <span class="sys-name">${sys.name.toUpperCase()}</span>
+                        <span class="sys-status" id="status-${sys.id}">STANDBY</span>
+                    </div>
+                    <div class="meter-container">
+                        <div class="meter-fill" id="bar-${sys.id}"></div>
+                    </div>
+                    <div class="controls">
+                        <button class="btn-ctrl" onclick="adjust('${sys.id}', -5)">-</button>
+                        <span class="current-val" id="val-${sys.id}">${sys.val}</span>
+                        <button class="btn-ctrl" onclick="adjust('${sys.id}', 5)">+</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            updateHUD();
+        }
+
+        function adjust(id, amount) {
+            const sys = systemsData.find(s => s.id === id);
+            const totalAllocated = systemsData.reduce((acc, s) => acc + s.val, 0);
+
+            // Validation Logic
+            if (amount > 0 && totalAllocated + amount > MAX_ENERGY) {
+                showNotification("CRITICAL ERROR: POWER CAPACITY EXCEEDED");
+                return;
+            }
+
+            if (amount < 0 && sys.val + amount < 0) return;
+
+            sys.val += amount;
+            updateHUD();
+        }
+
+        function updateHUD() {
+            const totalAllocated = systemsData.reduce((acc, s) => acc + s.val, 0);
+            const remaining = MAX_ENERGY - totalAllocated;
+
+            remainingDisplay.innerText = remaining;
+            
+            // Danger state visual
+            if(remaining < 20) {
+                remainingDisplay.classList.add('critical');
+            } else {
+                remainingDisplay.classList.remove('critical');
+            }
+
+            systemsData.forEach(sys => {
+                const bar = document.getElementById(`bar-${sys.id}`);
+                const valText = document.getElementById(`val-${sys.id}`);
+                const statusText = document.getElementById(`status-${sys.id}`);
+                
+                bar.style.width = sys.val + '%';
+                valText.innerText = sys.val;
+
+                // Dynamic Status Level
+                if (sys.val === 0) {
+                    statusText.innerText = 'STANDBY';
+                    statusText.style.color = 'var(--text-secondary)';
+                } else if (sys.val < 30) {
+                    statusText.innerText = 'LOW POWER';
+                    statusText.style.color = 'var(--warning-amber)';
+                } else if (sys.val < 70) {
+                    statusText.innerText = 'OPTIMAL';
+                    statusText.style.color = 'var(--accent-cyan)';
+                } else {
+                    statusText.innerText = 'MAX OUTPUT';
+                    statusText.style.color = 'var(--success-emerald)';
+                }
+            });
+        }
+
+        function showNotification(msg) {
+            const zone = document.getElementById('notification-zone');
+            const badge = document.createElement('div');
+            badge.className = 'notif-badge';
+            badge.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>${msg}</span>
+            `;
+            zone.appendChild(badge);
+
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                badge.style.opacity = '0';
+                badge.style.transform = 'translateX(100%)';
+                badge.style.transition = 'all 0.5s ease-in';
+                setTimeout(() => badge.remove(), 500);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
